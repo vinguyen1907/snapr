@@ -13,6 +13,11 @@ const BLUR_BLOCK: f32 = 10.0;
 
 /// Renders the document at `out_scale` pixels per point. Shapes are in points.
 pub fn render(doc: &Document, out_scale: f32) -> Image {
+    render_with_shapes(doc, &doc.shapes, out_scale)
+}
+
+/// Render previews without cloning the screenshot to replace the shape list.
+pub fn render_with_shapes(doc: &Document, shapes: &[Shape], out_scale: f32) -> Image {
     let (wp, hp) = doc.size_points();
     let out_w = ((wp * out_scale).round() as u32).max(1);
     let out_h = ((hp * out_scale).round() as u32).max(1);
@@ -24,10 +29,25 @@ pub fn render(doc: &Document, out_scale: f32) -> Image {
         resample(&doc.base, out_w, out_h)
     };
     let block = ((BLUR_BLOCK * out_scale).round() as u32).max(1);
-    for s in &doc.shapes {
+    for s in shapes {
         if let ShapeKind::Blur(r) = &s.kind {
             imageops::pixelate(&mut base, r.scaled(out_scale), block);
         }
+    }
+
+    // Opaque display pixels already have the representation tiny-skia expects.
+    // Source-over drawing on opaque pixels preserves full alpha.
+    if base.rgba.chunks_exact(4).all(|p| p[3] == 255) {
+        if shapes.iter().all(|s| matches!(s.kind, ShapeKind::Blur(_))) {
+            return base;
+        }
+        let size = tiny_skia::IntSize::from_wh(out_w, out_h).expect("nonzero dimensions");
+        let mut pixmap = Pixmap::from_vec(base.rgba, size).expect("valid image length");
+        for s in shapes {
+            draw_shape(&mut pixmap, s, out_scale);
+        }
+        base.rgba = pixmap.take();
+        return base;
     }
 
     let mut pixmap = Pixmap::new(out_w, out_h).expect("non-zero pixmap size");
@@ -39,7 +59,7 @@ pub fn render(doc: &Document, out_scale: f32) -> Image {
         dst[3] = src[3];
     }
 
-    for s in &doc.shapes {
+    for s in shapes {
         draw_shape(&mut pixmap, s, out_scale);
     }
 

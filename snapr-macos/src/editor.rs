@@ -26,8 +26,10 @@ use objc2_foundation::{
     NSRangePointer, NSString, NSUInteger,
 };
 use snapr_core::platform::EditorAction;
-use snapr_core::render::render;
-use snapr_core::{Document, EditorController, Image, Modifiers, Point, Rect, Rgba, ShapeKind, Tool};
+use snapr_core::render::render_with_shapes;
+#[cfg(test)]
+use snapr_core::Document;
+use snapr_core::{EditorController, Image, Modifiers, Point, Rect, Rgba, ShapeKind, Tool};
 
 use crate::capture::DisplayInfo;
 use crate::cgimage::{draw_image, image_to_nsimage};
@@ -387,8 +389,7 @@ fn render_frame(c: &EditorController) -> Frame {
     } else {
         None
     };
-    let tmp = Document { base: doc.base.clone(), scale: doc.scale, shapes };
-    Frame { image: render(&tmp, doc.scale), selection, text_box }
+    Frame { image: render_with_shapes(doc, &shapes, doc.scale), selection, text_box }
 }
 
 fn stroke_dashed(r: Rect) {
