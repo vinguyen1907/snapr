@@ -1,4 +1,4 @@
-//! Drawing of the notch panel: soft pastels on black fading to indigo. Each miniapp has its
+//! Drawing of the notch panel: soft pastels on black fading to dark gray. Each miniapp has its
 //! own hue; text always uses the neutral inks.
 
 use std::path::Path;
@@ -26,13 +26,13 @@ use crate::cgimage::draw_image;
 type Rgb = u32;
 const BLACK: Rgb = 0x000000;
 /// The panel's color at its bottom edge.
-const DEEP: Rgb = 0x26224A;
+const DEEP: Rgb = 0x232427;
 /// Unfilled part of rings and bars.
-const TRACK: Rgb = 0x3B3760;
+const TRACK: Rgb = 0x3C3D42;
 /// Halo that lifts a marker off the line under it.
-const HALO: Rgb = 0x1D1A38;
-const INK: Rgb = 0xF4F2FC;
-const MUTED: Rgb = 0xACA7C6;
+const HALO: Rgb = 0x1B1C1E;
+const INK: Rgb = 0xF4F4F6;
+const MUTED: Rgb = 0xABACB3;
 /// Marks a value that needs attention, always next to a sign and a word.
 const ALERT: Rgb = 0xFFD58A;
 
@@ -76,9 +76,9 @@ fn fill(r: Rect, radius: f64, c: Rgb) {
     rounded(r, radius).fill();
 }
 
-/// Translucent pale violet: cards pick up the panel's color and never look gray.
+/// Translucent white: cards are a lighter gray than the panel behind them.
 fn veil(alpha: f64) -> Retained<NSColor> {
-    color(0xCBC4FF).colorWithAlphaComponent(alpha)
+    color(0xFFFFFF).colorWithAlphaComponent(alpha)
 }
 
 fn mix(a: Rgb, b: Rgb, t: f64) -> Rgb {
@@ -310,7 +310,7 @@ pub fn draw(ctl: &Ctl, w: f32, h: f32) {
     let shape = rounded(Rect { x: 0.0, y: -above, w, h: h + above }, radius);
     color(BLACK).setFill();
     shape.fill();
-    // Pure black beside the hardware notch, turning indigo only below it.
+    // Pure black beside the hardware notch, turning gray only below it.
     let top = ctl.notch.get().header_h().min(h);
     if p > 0.0 && h > top {
         layer(1.0, None, || {

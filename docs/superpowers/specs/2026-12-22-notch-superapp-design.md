@@ -24,7 +24,7 @@ Not in scope: calendar (dropped by the user), media controls, notes, persistence
 
 ## Look
 
-Black beside the notch (it has to merge with the hardware), blending to deep indigo below. Soft pastels with light gradients, one hue per miniapp: sky for Drop box, lavender for Clipboard, peach for Timer, mint for Monitor. In Monitor each gauge has its own hue. Cards are translucent; text uses neutral inks only. Radius 14 for the panel, 10 for cards, which have a hairline edge. The active tab shows its title. Timer and Monitor use rings and arcs; an alarming value is marked with a sign and a word, not a new color. Reduce Motion disables the animation.
+Black beside the notch (it has to merge with the hardware), blending to dark gray below. Soft pastels with light gradients, one hue per miniapp: sky for Drop box, lavender for Clipboard, peach for Timer, mint for Monitor. In Monitor each gauge has its own hue. Cards are translucent; text uses neutral inks only. Radius 14 for the panel, 10 for cards, which have a hairline edge. The active tab shows its title. Timer and Monitor use rings and arcs; an alarming value is marked with a sign and a word, not a new color. Reduce Motion disables the animation.
 
 ## Structure
 

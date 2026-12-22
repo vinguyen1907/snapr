@@ -195,7 +195,12 @@ pub fn selftest() -> ! {
     let mut view = None;
     with(|c| view = Some(c.view.clone()));
     let view = view.expect("view");
-    let (a, b) = (Path::new("/etc/hosts"), Path::new("/etc/passwd"));
+    // Own files: macOS can stall when a system file such as /etc/passwd is put on a pasteboard.
+    let dir = std::env::temp_dir().join(format!("snapr-selftest-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).expect("temp folder");
+    let (a, b) = (dir.join("a.txt"), dir.join("b.txt"));
+    std::fs::write(&a, "a").and_then(|()| std::fs::write(&b, "b")).expect("temp files");
+    let (a, b) = (a.as_path(), b.as_path());
     let copy = NSDragOperation::Copy;
 
     let drag = drag_of(mtm, &[a, b], copy | NSDragOperation::Move);
@@ -307,6 +312,7 @@ pub fn selftest() -> ! {
         c.progress() == 0.0 && (c.panel.frame().size.width - f64::from(w)).abs() <= 1.0
     });
     println!("info  focus right now: {:?}", super::paste::target());
+    let _ = std::fs::remove_dir_all(&dir);
     println!("all passed");
     std::process::exit(0);
 }
