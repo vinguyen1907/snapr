@@ -16,6 +16,11 @@ pub fn toolbar() -> NSWindowLevel {
     NSStatusWindowLevel
 }
 
+/// The notch panel: above the menu bar, below the selection overlay.
+pub fn notch() -> NSWindowLevel {
+    NSStatusWindowLevel
+}
+
 /// The fullscreen selection overlay.
 pub fn overlay() -> NSWindowLevel {
     NSStatusWindowLevel + 1
@@ -43,7 +48,7 @@ mod tests {
 
     #[test]
     fn overlay_and_save_panel_are_above_the_editor() {
-        assert!(overlay() > editor());
+        assert!(overlay() > editor() && overlay() > notch());
         assert!(save_panel() > editor() && save_panel() > toolbar());
     }
 }

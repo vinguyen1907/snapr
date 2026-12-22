@@ -1,7 +1,7 @@
 //! `Platform` implementation for macOS.
 
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use dispatch2::DispatchQueue;
 use objc2::MainThreadMarker;
@@ -73,7 +73,7 @@ fn deliver_action(action: EditorAction) {
 
 impl Platform for MacPlatform {
     fn register_hotkey(&self, h: Hotkey) -> Result<(), PlatformError> {
-        let r = crate::hotkey::register(h);
+        let r = crate::hotkey::register(crate::hotkey::Slot::Capture, h);
         crate::menubar::set_warning(r.is_err());
         r
     }
@@ -148,6 +148,10 @@ impl Platform for MacPlatform {
 
     fn notify(&self, msg: &str) {
         crate::notify::notify(msg);
+    }
+
+    fn file_saved(&self, path: &Path) {
+        crate::notch::add_file(path);
     }
 
     fn open_permission_settings(&self) {

@@ -49,6 +49,12 @@ pub struct Config {
     pub default_color: Rgba,
     pub default_stroke: f32,
     pub launch_at_login: bool,
+    /// Show the miniapps on the notch.
+    pub notch: bool,
+    /// Record copies for the Clipboard miniapp.
+    pub clipboard_history: bool,
+    /// Opens the Clipboard miniapp.
+    pub clipboard_hotkey: Hotkey,
 }
 
 fn home() -> PathBuf {
@@ -70,6 +76,9 @@ struct RawConfig {
     default_color: Option<String>,
     default_stroke: Option<f32>,
     launch_at_login: Option<bool>,
+    notch: Option<bool>,
+    clipboard_history: Option<bool>,
+    clipboard_hotkey: Option<String>,
 }
 
 impl Default for Config {
@@ -80,6 +89,9 @@ impl Default for Config {
             default_color: Rgba(255, 59, 48, 255),
             default_stroke: 3.0,
             launch_at_login: false,
+            notch: true,
+            clipboard_history: true,
+            clipboard_hotkey: Hotkey { cmd: true, shift: false, ctrl: true, alt: false, key: 'v' },
         }
     }
 }
@@ -141,6 +153,18 @@ impl Config {
         }
         if let Some(b) = raw.launch_at_login {
             cfg.launch_at_login = b;
+        }
+        if let Some(b) = raw.notch {
+            cfg.notch = b;
+        }
+        if let Some(b) = raw.clipboard_history {
+            cfg.clipboard_history = b;
+        }
+        if let Some(s) = raw.clipboard_hotkey {
+            match Hotkey::parse(&s) {
+                Some(h) => cfg.clipboard_hotkey = h,
+                None => warnings.push(format!("invalid clipboard_hotkey {s:?}; using default")),
+            }
         }
         (cfg, warnings)
     }
@@ -297,6 +321,30 @@ mod tests {
         assert_eq!(c.save_dir, Path::new(&home).join("Pictures/shots"));
         assert!(c.launch_at_login);
         assert_eq!(Config::default().save_dir, Path::new(&home).join("Desktop"));
+    }
+
+    #[test]
+    fn notch_options_default_on_and_can_be_turned_off() {
+        assert!(Config::default().notch && Config::default().clipboard_history);
+        let p = write_tmp("notch", "notch = false\nclipboard_history = false\n");
+        let (c, w) = Config::load(&p);
+        let _ = std::fs::remove_file(&p);
+        assert!(w.is_empty());
+        assert!(!c.notch && !c.clipboard_history);
+    }
+
+    #[test]
+    fn clipboard_hotkey_is_configurable_and_falls_back() {
+        assert_eq!(Some(Config::default().clipboard_hotkey), Hotkey::parse("ctrl+cmd+v"));
+        let p = write_tmp("clip-hk", "clipboard_hotkey = \"alt+cmd+c\"\n");
+        let (c, w) = Config::load(&p);
+        assert_eq!(Some(c.clipboard_hotkey), Hotkey::parse("alt+cmd+c"));
+        assert!(w.is_empty());
+        std::fs::write(&p, "clipboard_hotkey = \"v\"\n").unwrap();
+        let (c, w) = Config::load(&p);
+        let _ = std::fs::remove_file(&p);
+        assert_eq!(c.clipboard_hotkey, Config::default().clipboard_hotkey);
+        assert!(w.len() == 1 && w[0].contains("clipboard_hotkey"), "{w:?}");
     }
 
     #[test]

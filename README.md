@@ -4,6 +4,20 @@ A lightweight macOS screenshot tool written in Rust. It lives in the menu bar (n
 
 > Status: `snapr-core` is unit tested. The macOS GUI paths (hotkey, overlay, editor, clipboard, dialogs, launch at login) have **not yet been exercised on a real run**. See [docs/manual-test-checklist.md](docs/manual-test-checklist.md).
 
+## Miniapps on the notch
+
+Hover over (or click) the notch to open the panel; move away to close it. On a Mac without a notch it is a thin bar at the top centre of the primary display.
+
+- **Drop box**: drag files onto the notch to hold them, then drag one tile, or "All", into another app. It keeps references: the original stays where it is, dragging out copies, and the list is empty after a restart. Double-click opens a file. Screenshots you save are added automatically. Only files are accepted, not text or images dragged straight from a web page.
+- **Clipboard** (`Ctrl+Cmd+V`): opens from any app with the keyboard ready: Up/Down to choose, Return to paste into the text input you were in, Esc (or the hotkey again) to close. Outside a text input, Return only copies. Pasting needs snapr allowed in System Settings > Privacy & Security > Accessibility (macOS asks the first time; until then Return only copies). With an ad-hoc signature, allow it again after a rebuild. Change it with `clipboard_hotkey`. Holds the last 50 copied texts, images and files, in memory only. Click to copy again, drag into an app, or pin. Items that password managers mark as concealed are skipped. If macOS blocks reading, allow snapr in System Settings > Privacy & Security > Paste from Other Apps.
+- **Timer**: 5/15/25/45 minutes or a repeating Pomodoro (25/5). The countdown shows beside the notch.
+- **Monitor**: CPU load over the last minute (hover the chart for a value) and per core, memory, GPU, chip temperature (hottest sensor), network, disk and battery. Needs no admin rights. Temperatures come from an undocumented macOS interface and may be missing on some Macs.
+- **Capture**: the camera button starts a region capture, same as the hotkey.
+
+Set `notch = false` or `clipboard_history = false` in the config to turn these off.
+
+Debug builds have two development helpers: `snapr render-notch <dir>` writes every panel state to PNG, and `snapr notch-selftest` drives the real view with synthetic clicks and drops.
+
 ## Build and run
 
 ```

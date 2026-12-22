@@ -6,6 +6,7 @@ pub mod history;
 #[cfg(test)]
 mod fake_platform;
 pub mod imageops;
+pub mod notch;
 pub mod platform;
 pub mod render;
 pub mod text;

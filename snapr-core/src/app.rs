@@ -193,6 +193,7 @@ impl<P: Platform> App<P> {
         match write_file(path, bytes) {
             Ok(()) => {
                 self.platform.notify(&format!("Saved {}", path.display()));
+                self.platform.file_saved(path);
                 self.reset();
             }
             Err(e) => self.platform.notify(&e.to_string()),
@@ -235,6 +236,29 @@ mod tests {
     /// 100x80 point display at scale 1.
     fn app() -> App<FakePlatform> {
         app_with(FakePlatform::new(100, 80, 1.0), Config::default())
+    }
+
+    #[test]
+    fn saved_files_are_reported_once_and_failures_are_not() {
+        let dir = unique_dir("saved");
+        let mut a = app_with(
+            FakePlatform::new(100, 80, 1.0),
+            Config { save_dir: dir.clone(), ..Config::default() },
+        );
+        to_editing(&mut a, rect(10.0, 10.0, 40.0, 30.0));
+        a.on_action(EditorAction::QuickSave);
+        let saved = a.platform().saved_files.borrow().clone();
+        assert_eq!(saved.len(), 1);
+        assert!(saved[0].starts_with(&dir) && saved[0].exists());
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let mut a = app_with(
+            FakePlatform::new(100, 80, 1.0),
+            Config { save_dir: "/dev/null/nope".into(), ..Config::default() },
+        );
+        to_editing(&mut a, rect(10.0, 10.0, 40.0, 30.0));
+        a.on_action(EditorAction::QuickSave);
+        assert!(a.platform().saved_files.borrow().is_empty());
     }
 
     fn to_editing(a: &mut App<FakePlatform>, r: Rect) {

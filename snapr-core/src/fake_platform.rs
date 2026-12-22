@@ -1,7 +1,7 @@
 //! Recording `Platform` double for tests.
 
 use std::cell::{Cell, RefCell};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::config::Hotkey;
 use crate::platform::{Platform, PlatformError};
@@ -22,6 +22,7 @@ pub struct FakePlatform {
     pub permission_opens: Cell<usize>,
     pub hotkeys: RefCell<Vec<Hotkey>>,
     pub dialog_names: RefCell<Vec<String>>,
+    pub saved_files: RefCell<Vec<PathBuf>>,
 }
 
 impl FakePlatform {
@@ -47,6 +48,7 @@ impl FakePlatform {
             permission_opens: Cell::new(0),
             hotkeys: RefCell::new(Vec::new()),
             dialog_names: RefCell::new(Vec::new()),
+            saved_files: RefCell::new(Vec::new()),
         }
     }
 }
@@ -82,6 +84,9 @@ impl Platform for FakePlatform {
     }
     fn notify(&self, msg: &str) {
         self.notifications.borrow_mut().push(msg.to_string());
+    }
+    fn file_saved(&self, path: &Path) {
+        self.saved_files.borrow_mut().push(path.to_path_buf());
     }
     fn open_permission_settings(&self) {
         self.permission_opens.set(self.permission_opens.get() + 1);

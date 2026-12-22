@@ -17,6 +17,21 @@ If something goes wrong with a stuck overlay: the overlay cancels itself after 3
 - [ ] 9. Capture again, press Cmd+S: a PNG `snapr-YYYY-MM-DD-HH.MM.SS.png` appears on the Desktop, a notification shows the path, the editor closes.
 - [ ] 10. Capture again, press Esc during selection, then again and press Esc in the editor: both cancel cleanly, focus returns to the previous app, and Cmd+Shift+S works again.
 
+## Notch
+
+- [ ] Hover the notch: the panel opens smoothly and lines up with the hardware notch; moving away closes it. Crossing it quickly does not open it.
+- [ ] Typing continues in the frontmost app while the panel is open and after clicking in it.
+- [ ] Drag two files from Finder onto the notch: it opens, highlights, and holds both; the originals stay in place.
+- [ ] Drag one tile, then "All", to Finder, Slack and a browser upload field: files are copied, never moved.
+- [ ] Copy text, an image and a file: all three appear in Clipboard. Click one and paste it. Drag an image row into Slack.
+- [ ] While typing in another app press Ctrl+Cmd+V: Clipboard opens with the first row selected. Down, Return: the item is pasted into that app without clicking (try Notes, a browser field, Slack, a terminal). With a file selected in Finder, Return only copies. Without Accessibility permission, Return copies and macOS asks for it once. Esc, the hotkey again, and clicking elsewhere all close it and typing continues in the app.
+- [ ] Copy a password from a password manager: it does not appear.
+- [ ] Start a 5 minute timer and close the panel: the countdown shows beside the notch without covering menu bar items you need. At zero: sound and notification.
+- [ ] Open Monitor for a minute: CPU and memory roughly match Activity Monitor, hovering the chart shows past values, the panel opens without a stutter.
+- [ ] Click the camera button: the capture overlay appears without the panel in it. After Copy, Save or Esc the notch is still there; after Save the file is in the Drop box.
+- [ ] Unplug and replug an external display, close the lid with one attached, and open a fullscreen app: the notch panel is in the right place.
+- [ ] Set `notch = false`, Reload Config: the panel disappears; set it back: it returns.
+
 ## Permission and startup
 
 - [ ] Before anything else: Script Editor notifications are allowed (System Settings > Notifications > Script Editor). ALL snapr messages (permission, save failure, hotkey taken, saved path) are delivered via `osascript` and are silent otherwise.

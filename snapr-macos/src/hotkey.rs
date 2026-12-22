@@ -118,6 +118,13 @@ struct EventHotKeyID {
     id: u32,
 }
 
+/// The global hotkeys snapr can hold at once; the discriminant is the Carbon hotkey id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Slot {
+    Capture = 1,
+    Clipboard = 2,
+}
+
 type EventHandler = extern "C" fn(*mut c_void, *mut c_void, *mut c_void) -> i32;
 
 #[link(name = "Carbon", kind = "framework")]
@@ -139,21 +146,56 @@ extern "C" {
         options: u32,
         out_ref: *mut *mut c_void,
     ) -> i32;
+    fn GetEventParameter(
+        event: *mut c_void,
+        name: u32,
+        desired_type: u32,
+        actual_type: *mut u32,
+        buffer_size: usize, // ByteCount = unsigned long
+        actual_size: *mut usize,
+        data: *mut c_void,
+    ) -> i32;
     fn UnregisterEventHotKey(hot_key: *mut c_void) -> i32;
 }
 
 const K_EVENT_CLASS_KEYBOARD: u32 = u32::from_be_bytes(*b"keyb");
 const K_EVENT_HOT_KEY_PRESSED: u32 = 5;
+const K_EVENT_PARAM_DIRECT_OBJECT: u32 = u32::from_be_bytes(*b"----");
+const TYPE_EVENT_HOT_KEY_ID: u32 = u32::from_be_bytes(*b"hkid");
 const SIGNATURE: u32 = u32::from_be_bytes(*b"snpr");
 
 thread_local! {
-    static HOTKEY_REF: Cell<*mut c_void> = const { Cell::new(std::ptr::null_mut()) };
+    /// Indexed by `Slot as usize - 1`.
+    static HOTKEY_REFS: Cell<[*mut c_void; 2]> = const { Cell::new([std::ptr::null_mut(); 2]) };
     static HANDLER_INSTALLED: Cell<bool> = const { Cell::new(false) };
-    /// The combo currently registered, so a press can be translated for the editor.
+    /// The capture combo currently registered, so a press can be translated for the editor.
     static REGISTERED: Cell<Option<Hotkey>> = const { Cell::new(None) };
 }
 
-extern "C" fn on_hotkey_event(_next: *mut c_void, _event: *mut c_void, _user: *mut c_void) -> i32 {
+/// The id a hotkey event was registered with.
+fn pressed_id(event: *mut c_void) -> Option<u32> {
+    let mut id = EventHotKeyID { signature: 0, id: 0 };
+    // SAFETY: `event` is the live event being handled; the buffer is an EventHotKeyID of
+    // the size passed, and the optional out parameters may be null.
+    let st = unsafe {
+        GetEventParameter(
+            event,
+            K_EVENT_PARAM_DIRECT_OBJECT,
+            TYPE_EVENT_HOT_KEY_ID,
+            std::ptr::null_mut(),
+            std::mem::size_of::<EventHotKeyID>(),
+            std::ptr::null_mut(),
+            (&raw mut id).cast(),
+        )
+    };
+    (st == 0 && id.signature == SIGNATURE).then_some(id.id)
+}
+
+extern "C" fn on_hotkey_event(_next: *mut c_void, event: *mut c_void, _user: *mut c_void) -> i32 {
+    if pressed_id(event) == Some(Slot::Clipboard as u32) {
+        crate::notch::toggle_clipboard();
+        return 0;
+    }
     // Delivered on the main thread by the application event target. The hotkey is matched
     // before any window sees the key, so with the editor focused it never gets a keyDown:
     // for this combo; run the editor's own shortcut for it instead (if it is one).
@@ -169,16 +211,32 @@ extern "C" fn on_hotkey_event(_next: *mut c_void, _event: *mut c_void, _user: *m
     0
 }
 
-/// Registers `h` as the global capture hotkey, first unregistering any previous one.
-/// Must be called on the main thread.
-pub fn register(h: Hotkey) -> Result<(), PlatformError> {
-    let (code, mods) = to_carbon(h)?;
-    let old = HOTKEY_REF.with(|r| r.replace(std::ptr::null_mut()));
-    REGISTERED.with(|r| r.set(None));
+fn swap_ref(slot: Slot, new: *mut c_void) -> *mut c_void {
+    HOTKEY_REFS.with(|r| {
+        let mut refs = r.get();
+        let old = std::mem::replace(&mut refs[slot as usize - 1], new);
+        r.set(refs);
+        old
+    })
+}
+
+/// Releases the hotkey in `slot`, if any. Main thread only.
+pub fn unregister(slot: Slot) {
+    let old = swap_ref(slot, std::ptr::null_mut());
+    if slot == Slot::Capture {
+        REGISTERED.with(|r| r.set(None));
+    }
     if !old.is_null() {
         // SAFETY: `old` came from a successful RegisterEventHotKey and is unregistered once.
         unsafe { UnregisterEventHotKey(old) };
     }
+}
+
+/// Registers `h` as the global hotkey of `slot`, first unregistering any previous one.
+/// Must be called on the main thread.
+pub fn register(slot: Slot, h: Hotkey) -> Result<(), PlatformError> {
+    let (code, mods) = to_carbon(h)?;
+    unregister(slot);
     // SAFETY: plain Carbon calls with valid pointers; handler is an `extern "C"` fn.
     unsafe {
         if !HANDLER_INSTALLED.with(Cell::get) {
@@ -204,15 +262,17 @@ pub fn register(h: Hotkey) -> Result<(), PlatformError> {
         let st = RegisterEventHotKey(
             code,
             mods,
-            EventHotKeyID { signature: SIGNATURE, id: 1 },
+            EventHotKeyID { signature: SIGNATURE, id: slot as u32 },
             GetApplicationEventTarget(),
             0,
             &mut hk,
         );
         match st {
             0 => {
-                HOTKEY_REF.with(|r| r.set(hk));
-                REGISTERED.with(|r| r.set(Some(h)));
+                swap_ref(slot, hk);
+                if slot == Slot::Capture {
+                    REGISTERED.with(|r| r.set(Some(h)));
+                }
                 Ok(())
             }
             EVENT_HOTKEY_EXISTS_ERR => Err(PlatformError::HotkeyTaken),

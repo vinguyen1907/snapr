@@ -11,6 +11,7 @@ mod keymap;
 mod levels;
 mod mainq;
 mod menubar;
+mod notch;
 mod notify;
 mod overlay;
 mod permission;
@@ -79,6 +80,7 @@ pub(crate) fn reload_config() {
     } else {
         apply_launch_at_login(cfg.launch_at_login);
     }
+    notch::configure(&cfg);
     let save_dir = cfg.save_dir.clone();
     with_app(|app| {
         app.platform().set_save_dir(save_dir);
@@ -142,6 +144,7 @@ fn run_app() -> ! {
     } else {
         apply_launch_at_login(cfg.launch_at_login);
     }
+    notch::configure(&cfg);
     let platform = MacPlatform::new(cfg.save_dir.clone());
     APP.with(|a| *a.borrow_mut() = Some(App::new(platform, cfg)));
     with_app(|app| {
@@ -167,6 +170,10 @@ fn main() {
     match args.as_slice() {
         [] => run_app(),
         [a] if a == "capture" => run_capture_client(),
+        #[cfg(debug_assertions)]
+        [a, dir] if a == "render-notch" => notch::debug::render_previews(std::path::Path::new(dir)),
+        #[cfg(debug_assertions)]
+        [a] if a == "notch-selftest" => notch::debug::selftest(),
         _ => usage(),
     }
 }

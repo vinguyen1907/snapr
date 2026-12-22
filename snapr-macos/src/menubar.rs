@@ -31,6 +31,13 @@ default_color = \"#FF3B30\"
 default_stroke = 3.0
 
 launch_at_login = false
+
+# Drop box, Clipboard, Timer and Monitor on the notch.
+notch = true
+# Remember recent copies (in memory only) for the Clipboard miniapp.
+clipboard_history = true
+# Opens the Clipboard miniapp. Arrows choose, Return pastes, Esc closes.
+clipboard_hotkey = \"ctrl+cmd+v\"
 ";
 
 thread_local! {

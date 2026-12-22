@@ -1,7 +1,7 @@
 //! The OS abstraction the app state machine drives. No OS code lives in this crate.
 
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::config::Hotkey;
 use crate::types::{Image, Rect};
@@ -62,5 +62,7 @@ pub trait Platform {
     fn set_clipboard_png(&self, png: &[u8]) -> Result<(), PlatformError>;
     fn save_dialog(&self, suggested_name: &str) -> Option<PathBuf>;
     fn notify(&self, msg: &str);
+    /// A screenshot was written to `path`. Same re-entrancy rules as the other methods.
+    fn file_saved(&self, _path: &Path) {}
     fn open_permission_settings(&self);
 }

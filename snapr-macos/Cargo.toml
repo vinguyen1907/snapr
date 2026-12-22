@@ -1,6 +1,6 @@
 [package]
 name = "snapr-macos"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 
 [[bin]]
@@ -10,11 +10,13 @@ path = "src/main.rs"
 [dependencies]
 snapr-core = { path = "../snapr-core" }
 objc2 = "0.6"
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSObject", "NSGeometry", "NSThread", "NSRunLoop", "NSArray", "NSDictionary", "NSValue", "NSError", "NSAttributedString", "NSEnumerator", "NSRange", "NSObjCRuntime", "NSData"] }
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSView", "objc2-core-foundation", "objc2-core-graphics", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl", "NSMenu", "NSMenuItem", "NSWorkspace", "NSRunningApplication", "NSWindow", "NSScreen", "NSEvent", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSColor", "NSBezierPath", "NSFont", "NSCursor", "NSAttributedString", "NSStringDrawing", "NSTextInputClient", "NSTextInputContext", "NSPasteboard", "NSSavePanel", "NSPanel", "objc2-uniform-type-identifiers"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSURL", "NSObject", "NSGeometry", "NSThread", "NSRunLoop", "NSArray", "NSDictionary", "NSValue", "NSError", "NSAttributedString", "NSEnumerator", "NSRange", "NSObjCRuntime", "NSData", "NSDate", "NSTimer", "NSNotification", "NSOperation", "block2"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSResponder", "NSView", "objc2-core-foundation", "objc2-core-graphics", "NSStatusBar", "NSStatusItem", "NSStatusBarButton", "NSButton", "NSControl", "NSMenu", "NSMenuItem", "NSWorkspace", "NSRunningApplication", "NSWindow", "NSScreen", "NSEvent", "NSGraphics", "NSGraphicsContext", "NSImage", "NSImageRep", "NSColor", "NSBezierPath", "NSGradient", "NSFont", "NSCursor", "NSAttributedString", "NSStringDrawing", "NSTextInputClient", "NSTextInputContext", "NSPasteboard", "NSSavePanel", "NSPanel", "NSTrackingArea", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSBitmapImageRep", "NSParagraphStyle", "NSText", "NSSound", "NSAccessibility", "NSFontDescriptor", "objc2-uniform-type-identifiers"] }
 dispatch2 = "0.3"
 objc2-screen-capture-kit = { version = "0.3", default-features = false, features = ["std", "block2", "libc", "objc2-core-graphics", "SCShareableContent", "SCStream", "SCScreenshotManager"] }
 objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "CGColorSpace", "CGContext", "CGImage", "CGBitmapContext", "CGDataProvider"] }
-objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes", "CFData", "CFString"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes", "CFData", "CFString", "CFArray", "CFDictionary", "CFNumber"] }
 block2 = "0.6"
+libc = "0.2"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
 objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType"] }
