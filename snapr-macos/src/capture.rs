@@ -147,7 +147,7 @@ fn run_capture(req: CaptureRequest) -> Result<Image, String> {
         },
     );
     // SAFETY: the block has the signature the method expects; ScreenCaptureKit copies it.
-    unsafe { SCShareableContent::getShareableContentWithCompletionHandler(&handler) };
+    unsafe { SCShareableContent::getShareableContentExcludingDesktopWindows_onScreenWindowsOnly_completionHandler(false, true, &handler) };
     match rx.recv_timeout(CAPTURE_TIMEOUT) {
         Ok(r) => r,
         Err(_) => Err("screen capture timed out".into()),

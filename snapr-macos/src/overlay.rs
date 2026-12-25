@@ -19,7 +19,7 @@ use objc2::{
 };
 use objc2_app_kit::{
     NSApplication, NSBackingStoreType, NSBezierPath, NSColor, NSCursor,
-    NSEvent, NSFont, NSFontAttributeName, NSForegroundColorAttributeName, NSGraphicsContext,
+    NSEvent, NSFont, NSFontAttributeName, NSForegroundColorAttributeName,
     NSImage, NSResponder, NSScreen, NSStringDrawing, NSView, NSWindow,
     NSWindowCollectionBehavior, NSWindowStyleMask,
 };
@@ -147,9 +147,26 @@ define_class!(
         fn mouse_dragged(&self, event: &NSEvent) {
             let p = self.local_point(event);
             if self.touch() {
+                let (old, cursor) = {
+                    let st = self.ivars().state.borrow();
+                    (selection_of(&st), st.cursor)
+                };
                 self.drag_to(p);
+                let new = selection_of(&self.ivars().state.borrow());
+                if let (Some(a), Some(b)) = (old, new) {
+                    for r in changed_edges(a, b) {
+                        self.setNeedsDisplayInRect(inset(to_cg(r), -2.0));
+                    }
+                    // Include both label positions, even if it flips near a screen edge.
+                    for c in [cursor, p] {
+                        self.setNeedsDisplayInRect(to_cg(Rect {
+                            x: c.x - 220., y: c.y - 60., w: 440., h: 120.,
+                        }));
+                    }
+                } else {
+                    self.setNeedsDisplay(true);
+                }
             }
-            self.setNeedsDisplay(true);
         }
 
         #[unsafe(method(mouseUp:))]
@@ -294,14 +311,23 @@ impl OverlayView {
         };
         draw_image(image, bounds);
         NSColor::colorWithWhite_alpha(0.0, DIM_ALPHA).setFill();
-        NSBezierPath::fillRect(bounds);
-        let Some(sel) = selection_of(&st) else { return };
+        let Some(sel) = selection_of(&st) else {
+            NSBezierPath::fillRect(bounds);
+            return;
+        };
         let r = to_cg(sel);
-        if let Some(ctx) = NSGraphicsContext::currentContext() {
-            ctx.saveGraphicsState();
-            NSBezierPath::clipRect(r);
-            draw_image(image, bounds);
-            ctx.restoreGraphicsState();
+        // Dim only the exterior instead of drawing the screenshot a second time.
+        let (w, h) = st.size;
+        let (right, bottom) = (sel.x + sel.w, sel.y + sel.h);
+        for band in [
+            Rect { x: 0., y: 0., w, h: sel.y },
+            Rect { x: 0., y: bottom, w, h: h - bottom },
+            Rect { x: 0., y: sel.y, w: sel.x, h: sel.h },
+            Rect { x: right, y: sel.y, w: w - right, h: sel.h },
+        ] {
+            if band.w > 0. && band.h > 0. {
+                NSBezierPath::fillRect(to_cg(band));
+            }
         }
         NSColor::whiteColor().setStroke();
         // 1 pt line just outside the region so it never covers selected pixels.
@@ -323,6 +349,39 @@ fn selection_of(st: &ViewState) -> Option<Rect> {
         Rect::from_points(a, c).clamp_to(bounds),
         st.scale,
     ))
+}
+
+/// Swept strips cover changes during resizing, crossing the anchor and Space-dragging.
+fn changed_edges(a: Rect, b: Rect) -> impl Iterator<Item = Rect> {
+    let (x, y) = (a.x.min(b.x), a.y.min(b.y));
+    let w = (a.x + a.w).max(b.x + b.w) - x;
+    let h = (a.y + a.h).max(b.y + b.h) - y;
+    let vertical = |u: f32, v: f32| Rect { x: u.min(v), y, w: (u-v).abs(), h };
+    let horizontal = |u: f32, v: f32| Rect { x, y: u.min(v), w, h: (u-v).abs() };
+    [
+        vertical(a.x, b.x), vertical(a.x+a.w, b.x+b.w),
+        horizontal(a.y, b.y), horizontal(a.y+a.h, b.y+b.h),
+    ].into_iter().filter(|r| r.w > 0. && r.h > 0.)
+}
+
+#[test]
+fn swept_edges_cover_changed_pixels() {
+    let a = Rect { x: 4., y: 5., w: 10., h: 9. };
+    let inside = |r: Rect, x: f32, y: f32| x >= r.x && y >= r.y && x < r.x+r.w && y < r.y+r.h;
+    for b in [
+        Rect { x: 2., y: 1., ..a },
+        Rect { x: 14., y: 14., ..a },
+        Rect { w: 3., h: 2., ..a },
+    ] {
+        for i in 0..25 {
+            for j in 0..25 {
+                let (x, y) = (i as f32, j as f32);
+                if inside(a,x,y) != inside(b,x,y) {
+                    assert!(changed_edges(a,b).any(|r| inside(r,x,y)));
+                }
+            }
+        }
+    }
 }
 
 fn to_cg(r: Rect) -> CGRect {
